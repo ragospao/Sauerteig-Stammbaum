@@ -434,8 +434,8 @@
     <div class="header-right">
         <div class="view-switcher">
             <button class="view-btn" id="btn-view-cards" onclick="setView('cards')">🌳 Strukturbaum</button>
-            <button class="view-btn active" id="btn-view-lr" onclick="setView('lr')">➡️ Horizontal</button>
-            <button class="view-btn" id="btn-view-ud" onclick="setView('ud')">⬇️ Vertikal</button>
+            <button class="view-btn" id="btn-view-lr" onclick="setView('lr')">➡️ Horizontal</button>
+            <button class="view-btn active" id="btn-view-ud" onclick="setView('ud')">⬇️ Vertikal</button>
         </div>
         <div class="age-badge" id="age-badge">
             <span>⏳</span>
@@ -498,7 +498,7 @@
 
     let network = null;
     let startersData = [];
-    let currentView = 'lr';
+    let currentView = 'ud';
     let selectedStarterId = null;
 
     if (GOOGLE_SHEET_EDIT_URL) {
