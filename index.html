@@ -619,11 +619,22 @@
         return null;
     }
 
-    function updateHeaderAge() {
+        function updateHeaderAge() {
         const badge = document.getElementById('age-badge');
         const ageText = document.getElementById('age-text');
         const validDates = startersData
-            .map(s => parseAnyDate(s.created_date))
+            .map(s => {
+                if (!s.created_date) return null;
+                if (s.created_date.includes('.')) {
+                    const p = s.created_date.split('.');
+                    if (p.length === 3) return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
+                }
+                if (s.created_date.includes('-')) {
+                    const p = s.created_date.split('-');
+                    if (p.length === 3) return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+                }
+                return null;
+            })
             .filter(d => d !== null && !isNaN(d.getTime()))
             .sort((a, b) => a - b);
 
@@ -632,9 +643,7 @@
             return;
         }
 
-        const oldestDate = validDates[0];
-        const now = new Date();
-        const diffTime = now - oldestDate;
+        const diffTime = new Date() - validDates[0];
         if (diffTime < 0) {
             badge.style.display = 'none';
             return;
