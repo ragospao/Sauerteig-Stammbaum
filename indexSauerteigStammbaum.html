@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sauerteig Stammbaum</title>
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        :root {
+            --bg-cream: #FAF6F0;
+            --bg-card: #FFFFFF;
+            --crust-dark: #3E2414;
+            --crust-medium: #7A4B2A;
+            --crust-hover: #5E381E;
+            --crumb-gold: #F5E6CC;
+            --crumb-border: #D9B98C;
+            --text-main: #2C221E;
+            --text-muted: #786B65;
+            --border-subtle: #EAE0D5;
+            --shadow-sm: 0 2px 8px rgba(74, 46, 27, 0.06);
+            --shadow-md: 0 8px 24px rgba(74, 46, 27, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: var(--bg-cream);
+            color: var(--text-main);
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+            box-shadow: var(--shadow-sm);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            font-size: 1.6rem;
+            background: var(--crumb-gold);
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 1px solid var(--crumb-border);
+        }
+
+        h1 {
+            font-family: Georgia, "Times New Roman", serif;
+            margin: 0;
+            font-size: 1.45rem;
+            color: var(--crust-dark);
+            letter-spacing: -0.01em;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .view-switcher {
+            display: flex;
+            background: var(--bg-cream);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .view-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+
+        .view-btn.active {
+            background: var(--bg-card);
+            color: var(--crust-dark);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .age-badge {
+            background: var(--crumb-gold);
+            color: var(--crust-dark);
+            border: 1px solid var(--crumb-border);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .edit-sheet-btn {
+            background: var(--crust-medium);
+            color: white;
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s ease;
+        }
+
+        .edit-sheet-btn:hover {
+            background: var(--crust-hover);
+        }
+
+        .main-container {
+            display: flex;
+            flex-grow: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .canvas-wrapper {
+            flex-grow: 1;
+            height: 100%;
+            position: relative;
+            background-color: var(--bg-cream);
+            background-image: radial-gradient(#D5C7B8 1.2px, transparent 1.2px);
+            background-size: 24px 24px;
+            overflow: hidden;
+        }
+
+        #network {
+            width: 100%;
+            height: 100%;
+        }
+
+        #cards-view {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding: 32px 36px 90px 36px;
+            display: none;
+        }
+
+        .tree-root-group {
+            margin-bottom: 32px;
+        }
+
+        .tree-children {
+            margin-left: 28px;
+            padding-left: 24px;
+            border-left: 2px solid #D5C2AC;
+            position: relative;
+        }
+
+        .tree-item {
+            position: relative;
+            margin-top: 14px;
+        }
+
+        .tree-children > .tree-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 26px;
+            width: 24px;
+            height: 2px;
+            background-color: #D5C2AC;
+        }
+
+        .starter-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 14px 18px;
+            max-width: 520px;
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .starter-card:hover {
+            border-color: var(--crust-medium);
+            transform: translateX(3px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .starter-card.is-root {
+            background: linear-gradient(135deg, #FFFDF9 0%, #F7EAD4 100%);
+            border-color: var(--crumb-border);
+            border-width: 2px;
+        }
+
+        .starter-card.selected {
+            border-color: var(--crust-dark);
+            box-shadow: 0 0 0 3px rgba(122, 75, 42, 0.18);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1.02rem;
+            color: var(--crust-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-gen {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--bg-cream);
+            color: var(--text-muted);
+            border: 1px solid var(--border-subtle);
+            white-space: nowrap;
+        }
+
+        .is-root .card-gen {
+            background: var(--crust-medium);
+            color: #fff;
+            border-color: var(--crust-medium);
+        }
+
+        .card-date {
+            font-size: 0.83rem;
+            color: var(--text-muted);
+        }
+
+        .card-notes {
+            font-size: 0.86rem;
+            color: var(--text-main);
+            background: rgba(250, 246, 240, 0.8);
+            padding: 8px 11px;
+            border-radius: 8px;
+            margin-top: 2px;
+            line-height: 1.4;
+        }
+
+        .canvas-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 6px;
+            background: var(--bg-card);
+            padding: 6px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-subtle);
+            z-index: 10;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: none;
+            color: var(--crust-dark);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.15s ease;
+        }
+
+        .control-btn:hover {
+            background: var(--bg-cream);
+        }
+
+        #sidebar {
+            width: 360px;
+            flex-shrink: 0;
+            padding: 28px;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border-subtle);
+            box-shadow: -4px 0 20px rgba(74, 46, 27, 0.04);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .sidebar-header {
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        h2 {
+            font-family: Georgia, "Times New Roman", serif;
+            margin: 0;
+            color: var(--crust-dark);
+            font-size: 1.35rem;
+        }
+
+        .sidebar-subtitle {
+            margin: 4px 0 0 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .detail-box {
+            background: #FCFBF9;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .detail-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .detail-value {
+            font-size: 0.96rem;
+            color: var(--text-main);
+            line-height: 1.45;
+        }
+
+        .info-banner {
+            margin-top: auto;
+            background: var(--crumb-gold);
+            border: 1px solid var(--crumb-border);
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 0.84rem;
+            color: var(--crust-dark);
+            line-height: 1.45;
+        }
+
+        .info-banner a {
+            color: var(--crust-dark);
+            font-weight: 700;
+        }
+
+        div.vis-tooltip {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            background-color: var(--crust-dark) !important;
+            color: #fff !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 8px 12px !important;
+            font-size: 0.85rem !important;
+            box-shadow: var(--shadow-md) !important;
+            max-width: 250px;
+            white-space: normal !important;
+        }
+
+        @media (max-width: 820px) {
+            body {
+                height: auto;
+                min-height: 100vh;
+            }
+            header {
+                padding: 12px 16px;
+            }
+            h1 {
+                font-size: 1.2rem;
+            }
+            .main-container {
+                flex-direction: column;
+                overflow: visible;
+            }
+            .canvas-wrapper {
+                width: 100%;
+                height: 55vh;
+                min-height: 360px;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            #sidebar {
+                width: 100%;
+                border-left: none;
+                box-shadow: none;
+                padding: 20px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-brand">
+        <div class="brand-icon">🍞</div>
+        <h1>Sauerteig Stammbaum</h1>
+    </div>
+    <div class="header-right">
+        <div class="view-switcher">
+            <button class="view-btn active" id="btn-view-cards" onclick="setView('cards')">🌳 Strukturbaum</button>
+            <button class="view-btn" id="btn-view-lr" onclick="setView('lr')">➡️ Horizontal</button>
+            <button class="view-btn" id="btn-view-ud" onclick="setView('ud')">⬇️ Vertikal</button>
+        </div>
+        <div class="age-badge" id="age-badge">
+            <span>⏳</span>
+            <span id="age-text"></span>
+        </div>
+        <a href="#" target="_blank" rel="noopener" class="edit-sheet-btn" id="edit-sheet-link">
+            <span>✏️</span> Tabelle öffnen
+        </a>
+    </div>
+</header>
+
+<div class="main-container">
+    <div class="canvas-wrapper">
+        <div id="cards-view"></div>
+        <div id="network" style="display: none;"></div>
+        <div class="canvas-controls" id="network-controls" style="display: none;">
+            <button class="control-btn" onclick="fitNetwork()" title="Gesamten Baum anzeigen">🔍 Alles zeigen</button>
+            <button class="control-btn" onclick="zoomIn()" title="Hineinzoomen">➕</button>
+            <button class="control-btn" onclick="zoomOut()" title="Herauszoomen">➖</button>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <h2 id="detail-title">Sauerteig-Details</h2>
+            <p class="sidebar-subtitle" id="detail-subtitle">Klicke auf einen Eintrag im Stammbaum</p>
+        </div>
+
+        <div class="detail-box" id="detail-content" style="display: none;">
+            <div>
+                <div class="detail-label">Abstammung</div>
+                <div class="detail-value" id="detail-parent">–</div>
+            </div>
+            <div>
+                <div class="detail-label">Datum (Erstellung / Abzweigung)</div>
+                <div class="detail-value" id="detail-date">–</div>
+            </div>
+            <div>
+                <div class="detail-label">Notizen & Eigenschaften</div>
+                <div class="detail-value" id="detail-notes">–</div>
+            </div>
+        </div>
+
+        <div class="info-banner" id="sheet-banner">
+            💡 <strong>Neuen Ableger eintragen?</strong><br>
+            Neue Sauerteig-Ansätze werden direkt in der verknüpften Google-Tabelle erfasst und erscheinen nach dem Neuladen automatisch hier.
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // HIER DEINE GOOGLE SHEETS LINKS EINTRAGEN:
+    // 1. In Google Sheets: Datei -> Teilen -> Im Web veröffentlichen -> Tabellenblatt wählen -> "Kommagetrennte Werte (.csv)" -> Veröffentlichen -> Link kopieren:
+    const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQalbLTkqFHqj_0LCX9DbhTUIHV7hEzFDTZjjKc9wveTsTC8JZCA0MkwZ3oaJgse3KAHC2Sh6P0b35J/pub?output=csv";
+
+    // 2. Optional: Der normale Bearbeitungs-Link zu deinem Google Sheet (für den Button oben rechts):
+    const GOOGLE_SHEET_EDIT_URL = "https://docs.google.com/spreadsheets/d/133Q9t0i1zuuRrL89BBPDv_CNnWK7_ER6YF4PNF1myNE/edit?usp=sharing";
+    // =========================================================================
+
+    let network = null;
+    let startersData = [];
+    let currentView = 'cards';
+    let selectedStarterId = null;
+
+    if (GOOGLE_SHEET_EDIT_URL) {
+        const btn = document.getElementById('edit-sheet-link');
+        btn.href = GOOGLE_SHEET_EDIT_URL;
+        btn.style.display = 'inline-flex';
+        document.getElementById('sheet-banner').innerHTML = `
+            💡 <strong>Neuen Ableger eintragen?</strong><br>
+            Trage deinen Ansatz einfach in der <a href="${GOOGLE_SHEET_EDIT_URL}" target="_blank" rel="noopener">Google-Tabelle</a> ein und lade diese Seite neu.
+        `;
+    }
+
+    const DEMO_DATA = [
+        { id: 1, name: "Ursprung (Mutter)", created_date: "2024-01-01", notes: "Der allererste Roggen-Ansatz (Demo-Daten – bitte Google Sheet Link oben in index.html eintragen)", parent_id: null },
+        { id: 2, name: "Lievito Madre", created_date: "2024-05-15", notes: "Fest geführter Weizen-Ableger für Brioche & Panettone", parent_id: 1 },
+        { id: 3, name: "Dinkel-Ableger", created_date: "2025-02-10", notes: "Mild und aktiv", parent_id: 1 }
+    ];
+
+    function setView(view) {
+        currentView = view;
+        document.getElementById('btn-view-cards').classList.toggle('active', view === 'cards');
+        document.getElementById('btn-view-lr').classList.toggle('active', view === 'lr');
+        document.getElementById('btn-view-ud').classList.toggle('active', view === 'ud');
+
+        const cardsView = document.getElementById('cards-view');
+        const networkEl = document.getElementById('network');
+        const controlsEl = document.getElementById('network-controls');
+
+        if (view === 'cards') {
+            cardsView.style.display = 'block';
+            networkEl.style.display = 'none';
+            controlsEl.style.display = 'none';
+            renderCardsTree();
+        } else {
+            cardsView.style.display = 'none';
+            networkEl.style.display = 'block';
+            controlsEl.style.display = 'flex';
+            drawTree(view === 'lr' ? 'LR' : 'UD');
+        }
+    }
+
+    function parseCSV(csvText) {
+        const lines = csvText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim() !== '');
+        if (lines.length < 2) return [];
+
+        const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+
+        function splitLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === delimiter && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        const headers = splitLine(lines[0]).map(h => h.toLowerCase());
+        const idxId = headers.indexOf('id');
+        const idxName = headers.indexOf('name');
+        const idxDate = headers.indexOf('created_date');
+        const idxNotes = headers.indexOf('notes');
+        const idxParent = headers.indexOf('parent_id');
+
+        const items = [];
+        for (let i = 1; i < lines.length; i++) {
+            const cols = splitLine(lines[i]);
+            const rawId = idxId >= 0 ? cols[idxId] : String(i);
+            const name = idxName >= 0 ? cols[idxName] : '';
+            if (!name) continue;
+
+            const rawParent = idxParent >= 0 ? cols[idxParent] : '';
+            items.push({
+                id: isNaN(Number(rawId)) ? rawId : Number(rawId),
+                name: name,
+                created_date: idxDate >= 0 ? (cols[idxDate] || '') : '',
+                notes: idxNotes >= 0 ? (cols[idxNotes] || '') : '',
+                parent_id: rawParent === '' ? null : (isNaN(Number(rawParent)) ? rawParent : Number(rawParent))
+            });
+        }
+        return items;
+    }
+
+    function formatDateDE(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function parseAnyDate(dateStr) {
+        if (!dateStr) return null;
+        if (dateStr.includes('-')) {
+            const p = dateStr.split('-');
+            if (p.length === 3) return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        }
+        if (dateStr.includes('.')) {
+            const p = dateStr.split('.');
+            if (p.length === 3) return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
+        }
+        return null;
+    }
+
+    function updateHeaderAge() {
+        const badge = document.getElementById('age-badge');
+        const ageText = document.getElementById('age-text');
+        const validDates = startersData
+            .map(s => parseAnyDate(s.created_date))
+            .filter(d => d !== null && !isNaN(d.getTime()))
+            .sort((a, b) => a - b);
+
+        if (validDates.length === 0) {
+            badge.style.display = 'none';
+            return;
+        }
+
+        const oldestDate = validDates[0];
+        const now = new Date();
+        const diffTime = now - oldestDate;
+        if (diffTime < 0) {
+            badge.style.display = 'none';
+            return;
+        }
+
+        const ageYears = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 365.25));
+        const unit = ageYears === 1 ? 'Jahr' : 'Jahre';
+        ageText.innerText = `${ageYears} ${unit}`;
+        badge.style.display = 'flex';
+    }
+
+    async function loadData() {
+        if (!GOOGLE_SHEET_CSV_URL || GOOGLE_SHEET_CSV_URL.includes("HIER_DEINEN")) {
+            startersData = DEMO_DATA;
+            updateHeaderAge();
+            setView(currentView);
+            return;
+        }
+
+        try {
+            const urlWithCacheBust = `${GOOGLE_SHEET_CSV_URL}${GOOGLE_SHEET_CSV_URL.includes('?') ? '&' : '?'}t=${Date.now()}`;
+            const res = await fetch(urlWithCacheBust);
+            const csvText = await res.text();
+            startersData = parseCSV(csvText);
+            updateHeaderAge();
+            setView(currentView);
+        } catch (err) {
+            document.getElementById('cards-view').innerHTML = `
+                <p style="color: #C0392B; font-weight: 600;">Fehler beim Laden der Google-Tabelle. Bitte prüfe, ob das Sheet „Im Web veröffentlichen -> CSV“ aktiviert ist.</p>
+            `;
+        }
+    }
+
+    function showDetails(starter) {
+        selectedStarterId = starter.id;
+        document.getElementById('detail-title').innerText = starter.name;
+        const parent = startersData.find(p => p.id === starter.parent_id);
+        document.getElementById('detail-subtitle').innerText = parent ? `Ableger von ${parent.name}` : 'Ursprungs-Mutterkultur';
+
+        document.getElementById('detail-parent').innerText = parent ? `🌱 ${parent.name}` : '👑 Ursprung (kein Vorgänger)';
+        document.getElementById('detail-date').innerText = starter.created_date ? `📅 ${formatDateDE(starter.created_date)}` : 'Kein Datum hinterlegt';
+        document.getElementById('detail-notes').innerText = starter.notes || 'Keine Notizen vorhanden.';
+        document.getElementById('detail-content').style.display = 'flex';
+    }
+
+    function renderCardsTree() {
+        const container = document.getElementById('cards-view');
+        container.innerHTML = '';
+
+        if (startersData.length === 0) {
+            container.innerHTML = '<p style="color: var(--text-muted);">Noch keine Sauerteig-Ansätze in der Tabelle gefunden.</p>';
+            return;
+        }
+
+        const roots = startersData.filter(s => s.parent_id === null || !startersData.some(p => p.id === s.parent_id));
+
+        function buildNode(starter, generation) {
+            const item = document.createElement('div');
+            item.className = generation === 0 ? 'tree-root-group' : 'tree-item';
+
+            const isRoot = generation === 0;
+            const card = document.createElement('div');
+            card.className = `starter-card ${isRoot ? 'is-root' : ''} ${selectedStarterId == starter.id ? 'selected' : ''}`;
+            card.onclick = (e) => {
+                e.stopPropagation();
+                showDetails(starter);
+                renderCardsTree();
+                if (window.innerWidth <= 820) {
+                    document.getElementById('sidebar').scrollIntoView({ behavior: 'smooth' });
+                }
+            };
+
+            const icon = isRoot ? '👑' : '🌾';
+            const genLabel = isRoot ? 'Ursprung' : `${generation}. Generation`;
+            const dateStr = starter.created_date ? `📅 ${formatDateDE(starter.created_date)}` : '';
+
+            card.innerHTML = `
+                <div class="card-top">
+                    <span class="card-title"><span>${icon}</span> ${escapeHtml(starter.name)}</span>
+                    <span class="card-gen">${genLabel}</span>
+                </div>
+                ${dateStr ? `<div class="card-date">${dateStr}</div>` : ''}
+                ${starter.notes ? `<div class="card-notes">${escapeHtml(starter.notes)}</div>` : ''}
+            `;
+
+            item.appendChild(card);
+
+            const children = startersData
+                .filter(s => s.parent_id === starter.id)
+                .sort((a, b) => (a.created_date || '').localeCompare(b.created_date || ''));
+
+            if (children.length > 0) {
+                const childrenContainer = document.createElement('div');
+                childrenContainer.className = 'tree-children';
+                children.forEach(child => {
+                    childrenContainer.appendChild(buildNode(child, generation + 1));
+                });
+                item.appendChild(childrenContainer);
+            }
+
+            return item;
+        }
+
+        roots.sort((a, b) => (a.created_date || '').localeCompare(b.created_date || ''));
+        roots.forEach(root => {
+            container.appendChild(buildNode(root, 0));
+        });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function drawTree(direction = 'LR') {
+        const nodes = startersData.map(s => {
+            const formattedDate = formatDateDE(s.created_date);
+            const isRoot = s.parent_id === null;
+            const icon = isRoot ? '👑 ' : '🌾 ';
+            return {
+                id: s.id,
+                label: formattedDate ? `<b>${icon}${s.name}</b>\n<i>${formattedDate}</i>` : `<b>${icon}${s.name}</b>`,
+                title: s.notes ? s.notes : undefined,
+                shape: 'box',
+                widthConstraint: { minimum: 140, maximum: 220 },
+                borderWidth: isRoot ? 2.5 : 1.5,
+                borderWidthSelected: 3,
+                shapeProperties: { borderRadius: 12 },
+                color: {
+                    background: isRoot ? '#F5E6CC' : '#FFFFFF',
+                    border: isRoot ? '#7A4B2A' : '#D9B98C',
+                    highlight: { background: '#FFF8EB', border: '#3E2414' },
+                    hover: { background: '#FFFDF9', border: '#7A4B2A' }
+                },
+                font: {
+                    multi: 'html',
+                    face: 'sans-serif',
+                    size: 14,
+                    color: '#2C221E',
+                    ital: { color: '#786B65', size: 12 }
+                },
+                shadow: {
+                    enabled: true,
+                    color: 'rgba(74, 46, 27, 0.12)',
+                    size: 10,
+                    x: 0,
+                    y: 4
+                },
+                margin: { top: 12, bottom: 12, left: 16, right: 16 }
+            };
+        });
+
+        const edges = startersData
+            .filter(s => s.parent_id !== null)
+            .map(s => ({
+                from: s.parent_id,
+                to: s.id,
+                arrows: { to: { enabled: true, scaleFactor: 0.8, type: 'arrow' } },
+                width: 2,
+                color: { color: '#B89574', highlight: '#3E2414', hover: '#7A4B2A' },
+                smooth: {
+                    type: 'cubicBezier',
+                    forceDirection: direction === 'LR' ? 'horizontal' : 'vertical',
+                    roundness: 0.45
+                }
+            }));
+
+        const container = document.getElementById('network');
+        const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+        const options = {
+            layout: {
+                hierarchical: {
+                    enabled: true,
+                    direction: direction,
+                    sortMethod: 'directed',
+                    shakeTowards: 'roots',
+                    levelSeparation: direction === 'LR' ? 250 : 140,
+                    nodeSpacing: direction === 'LR' ? 100 : 210,
+                    treeSpacing: 160,
+                    blockShifting: true,
+                    edgeMinimization: true,
+                    parentCentralization: true
+                }
+            },
+            interaction: { hover: true, tooltipDelay: 200 },
+            physics: false
+        };
+
+        network = new vis.Network(container, data, options);
+        
+        network.on("click", function (params) {
+            if (params.nodes.length > 0) {
+                const nodeId = params.nodes[0];
+                const starter = startersData.find(s => s.id === nodeId);
+                if (starter) showDetails(starter);
+                if (window.innerWidth <= 820) {
+                    document.getElementById('sidebar').scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        });
+    }
+
+    function fitNetwork() {
+        if (network) network.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
+    }
+
+    function zoomIn() {
+        if (network) network.moveTo({ scale: network.getScale() * 1.25, animation: { duration: 200 } });
+    }
+
+    function zoomOut() {
+        if (network) network.moveTo({ scale: network.getScale() * 0.8, animation: { duration: 200 } });
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
