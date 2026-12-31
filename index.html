@@ -625,26 +625,13 @@
         const validDates = startersData
             .map(s => {
                 if (!s.created_date) return null;
-                // Entfernt eventuelle Uhrzeiten oder Leerzeichen (z.B. "01.11.2015 00:00:00")
-                const clean = String(s.created_date).trim().split(' ')[0];
-                
-                // Format TT.MM.JJJJ oder T.M.JJJJ
-                if (clean.includes('.')) {
-                    const p = clean.split('.');
+                if (s.created_date.includes('.')) {
+                    const p = s.created_date.split('.');
                     if (p.length === 3) return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
                 }
-                // Format JJJJ-MM-TT
-                if (clean.includes('-')) {
-                    const p = clean.split('-');
+                if (s.created_date.includes('-')) {
+                    const p = s.created_date.split('-');
                     if (p.length === 3) return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-                }
-                // Format TT/MM/JJJJ (gibt Google Sheets oft im CSV aus!)
-                if (clean.includes('/')) {
-                    const p = clean.split('/');
-                    if (p.length === 3) {
-                        if (p[0].length === 4) return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-                        return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
-                    }
                 }
                 return null;
             })
@@ -655,18 +642,6 @@
             badge.style.display = 'none';
             return;
         }
-
-        const diffTime = new Date() - validDates[0];
-        if (diffTime < 0) {
-            badge.style.display = 'none';
-            return;
-        }
-
-        const ageYears = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 365.25));
-        const unit = ageYears === 1 ? 'Jahr' : 'Jahre';
-        ageText.innerText = `${ageYears} ${unit}`;
-        badge.style.display = 'flex';
-    }
 
         const diffTime = new Date() - validDates[0];
         if (diffTime < 0) {
