@@ -571,11 +571,14 @@
         }
 
         const headers = splitLine(lines[0]).map(h => h.toLowerCase());
-        const idxId = headers.indexOf('id');
-        const idxName = headers.indexOf('name');
-        const idxDate = headers.indexOf('created_date');
-        const idxNotes = headers.indexOf('notes');
-        const idxParent = headers.indexOf('parent_id');
+
+        // Erkennt sowohl deine neuen deutschen Spaltennamen als auch die alten:
+        const idxId = headers.findIndex(h => h === 'id');
+        const idxName = headers.findIndex(h => h.startsWith('name'));
+        const idxDate = headers.findIndex(h => h.includes('datum') || h === 'created_date');
+        const idxNotes = headers.findIndex(h => h.includes('pfleger') || h === 'notes');
+        const idxParent = headers.findIndex(h => h.includes('elternteil') || h === 'parent_id');
+
 
         const items = [];
         for (let i = 1; i < lines.length; i++) {
